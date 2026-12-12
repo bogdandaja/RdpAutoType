@@ -4,6 +4,20 @@ All notable changes to RdpAutoType are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.1.4] - 2026-12-12
+
+### Changed
+- Popup search now opens at the cursor and keeps its **start position fixed**:
+  the list extends downward as far as the screen allows (scrolling beyond),
+  and the menu no longer jumps as results narrow while you type.
+
+### Added
+- Releases now also ship a **`.plgx`** package alongside the `.dll`, built in
+  CI with `KeePass.exe --plgx-create`. The DLL remains the recommended format;
+  the PLGX is a convenience for users who prefer it. Install only one of the
+  two (if both are in the Plugins folder, KeePass loads the DLL and ignores
+  the PLGX).
+
 ## [0.1.3] - 2026-11-19
 
 ### Fixed
