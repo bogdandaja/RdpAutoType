@@ -348,9 +348,9 @@ namespace RdpAutoType
             AddRow(t, "Destination layout:", m_cboLayout);
 
             Label lay = new Label();
-            lay.Text = "Pick the layout active in the target session (e.g. AZERTY/QWERTZ)\r\n" +
-                       "so passwords type correctly. Override per entry by adding a string\r\n" +
-                       "field named \"RdpAutoType-Layout\" with a KLID (e.g. 0000040C).";
+            lay.Text = "Default layout. You can also switch it on the fly from the popup\r\n" +
+                       "(the \"Layout\" item at the top). Override per entry with a string\r\n" +
+                       "field named \"RdpAutoType-Layout\" (KLID, e.g. 0000040C).";
             lay.AutoSize = true;
             lay.ForeColor = SystemColors.GrayText;
             AddFull(t, lay);

@@ -4,6 +4,20 @@ All notable changes to RdpAutoType are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.1.6] - 2026-12-12
+
+### Changed
+- **Keyboard layout is now selectable from the popup**, not just Preferences.
+  A "Layout" item at the top of the cursor popup lets you switch the target
+  layout on the fly (en, uk, fr, be, chf, de, chd, it, es). The choice is
+  sticky across the session until you change it; EN (US) is the default. The
+  Preferences setting now just provides the default, and the per-entry
+  `RdpAutoType-Layout` override still wins.
+
+### Fixed
+- Temporary-password dialog: OK/Cancel are docked in a bottom bar so they are
+  no longer clipped.
+
 ## [0.1.5] - 2026-12-12
 
 ### Added

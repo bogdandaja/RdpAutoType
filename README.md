@@ -59,10 +59,12 @@ Cursor popup menu with per‑entry fields:
   (the `Ctrl+A` clears any pre‑filled text before typing).
 - Configurable timing (between characters, key press/release) and a
   configurable **Edit Login Script** shortcut (default `Ctrl+Enter`).
-- **Destination keyboard layout**: pick the layout active in the target
-  session (AZERTY, QWERTZ, …) so passwords type correctly even when it differs
-  from your local one; keystrokes stay as scan codes (RDP-safe). Can be
-  overridden per entry with a `RdpAutoType-Layout` string field.
+- **Destination keyboard layout**: switch it on the fly from the popup (the
+  `Layout` item at the top) when you land on a session with a different layout
+  (AZERTY, QWERTZ, …), so passwords type correctly; keystrokes stay as scan
+  codes (RDP-safe). The choice is sticky until you change it; EN is the
+  default. A per-entry override is also possible with a `RdpAutoType-Layout`
+  string field, and a default can be set in Preferences.
 - **Temporary password**: hold an ad-hoc password in memory (never written to
   the database or disk) and type it from the popup; it stays until you replace
   or clear it.

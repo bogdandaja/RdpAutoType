@@ -51,6 +51,24 @@ namespace RdpAutoType
         // Parola temporara: doar in memorie, niciodata pe disc. null = neseta.
         private ProtectedString m_tempPw;
 
+        // Layout-ul activ ales din popup (sticky, pe sesiune). Default EN(US).
+        private string m_layoutKlid;
+        private bool m_layoutInit;
+
+        // Lista rapida de layout-uri din popup: { cod, KLID, nume }.
+        private static readonly string[][] QuickLayouts = new string[][]
+        {
+            new string[] { "en",  "00000409", "English (US)" },
+            new string[] { "uk",  "00000809", "English (UK)" },
+            new string[] { "fr",  "0000040C", "French (France)" },
+            new string[] { "be",  "0000080C", "French (Belgium)" },
+            new string[] { "chf", "0000100C", "French (Switzerland)" },
+            new string[] { "de",  "00000407", "German (Germany)" },
+            new string[] { "chd", "00000807", "German (Switzerland)" },
+            new string[] { "it",  "00000410", "Italian" },
+            new string[] { "es",  "0000040A", "Spanish" }
+        };
+
         public PopupMenu(IPluginHost host, Func<Settings> getSettings)
         {
             m_host = host;
@@ -79,8 +97,11 @@ namespace RdpAutoType
             ApplyMenuTheme(st);
             ContextMenuStrip menu = NewMenu();
 
-            // Fix sus: caseta de cautare + separator. Restul (indexele >= 2) se
-            // reconstruieste pe masura ce se tasteaza.
+            // Fix sus: chip layout + caseta de cautare + separator. Restul
+            // (indexele >= 3) se reconstruieste pe masura ce se tasteaza.
+            EnsureLayoutInit(st);
+            menu.Items.Add(BuildLayoutChip());   // index 0
+
             ToolStripTextBox search = new ToolStripTextBox();
             search.AutoSize = false;
             search.Width = 240;
@@ -232,8 +253,8 @@ namespace RdpAutoType
             menu.SuspendLayout();
             try
             {
-                // Scoate tot ce e sub caseta + separatorul fix (indexele 0 si 1).
-                while (menu.Items.Count > 2)
+                // Scoate tot ce e sub chip + caseta + separator (indexele 0,1,2).
+                while (menu.Items.Count > 3)
                     menu.Items.RemoveAt(menu.Items.Count - 1);
 
                 string q = (query ?? "").Trim();
@@ -305,7 +326,7 @@ namespace RdpAutoType
         /// o intrare activa, pentru navigare din tastatura.</summary>
         private static ToolStripMenuItem FirstActionItem(ContextMenuStrip menu)
         {
-            for (int i = 2; i < menu.Items.Count; i++)
+            for (int i = 3; i < menu.Items.Count; i++)
             {
                 ToolStripMenuItem mi = menu.Items[i] as ToolStripMenuItem;
                 if (mi != null && mi.Enabled) return mi;
@@ -777,9 +798,59 @@ namespace RdpAutoType
             });
         }
 
+        /// <summary>Initializeaza layout-ul sticky o singura data: din setarea
+        /// globala daca e setata, altfel EN(US).</summary>
+        private void EnsureLayoutInit(Settings st)
+        {
+            if (m_layoutInit) return;
+            string g = (st != null) ? st.TargetLayout : null;
+            m_layoutKlid = !string.IsNullOrEmpty(g) ? g.Trim() : "00000409"; // EN(US)
+            m_layoutInit = true;
+        }
+
+        /// <summary>Codul scurt (en/fr/de...) pentru un KLID; "en" daca nu-l stim.</summary>
+        private static string CodeFor(string klid)
+        {
+            if (!string.IsNullOrEmpty(klid))
+                foreach (string[] q in QuickLayouts)
+                    if (string.Equals(q[1], klid, StringComparison.OrdinalIgnoreCase)) return q[0];
+            return "en";
+        }
+
+        /// <summary>Chip-ul de layout din capul popup-ului (sticky). Submeniu cu
+        /// lista rapida; alegerea seteaza layout-ul si redeschide popup-ul.</summary>
+        private ToolStripMenuItem BuildLayoutChip()
+        {
+            ToolStripMenuItem chip = new ToolStripMenuItem(
+                "Layout: " + CodeFor(m_layoutKlid).ToUpperInvariant());
+            foreach (string[] q in QuickLayouts)
+            {
+                string klid = q[1];
+                ToolStripMenuItem li = new ToolStripMenuItem(q[0] + "  -  " + q[2]);
+                li.Checked = string.Equals(klid, m_layoutKlid, StringComparison.OrdinalIgnoreCase);
+                li.Click += delegate { m_layoutKlid = klid; ReopenAfterLayout(); };
+                chip.DropDownItems.Add(li);
+            }
+            Style(chip.DropDown);
+            return chip;
+        }
+
+        /// <summary>Redeschide popup-ul dupa ce s-a ales un layout (meniul s-a
+        /// inchis la click pe submeniu), ca sa poti continua direct cu Login.</summary>
+        private void ReopenAfterLayout()
+        {
+            try
+            {
+                Form mw = (m_host != null) ? m_host.MainWindow : null;
+                if (mw != null && mw.IsHandleCreated)
+                    mw.BeginInvoke((MethodInvoker)delegate { ShowAtCursor(false); });
+            }
+            catch { }
+        }
+
         /// <summary>HKL-ul layout-ului pentru o intrare: override per intrare
-        /// (campul custom "RdpAutoType-Layout"), altfel setarea globala. Zero =
-        /// layout local.</summary>
+        /// (campul custom "RdpAutoType-Layout"), altfel layout-ul ales sticky din
+        /// popup. Zero = layout local.</summary>
         private IntPtr LayoutFor(PwEntry pe)
         {
             string klid = null;
@@ -790,8 +861,8 @@ namespace RdpAutoType
             }
             if (string.IsNullOrEmpty(klid))
             {
-                Settings s = GetSettings();
-                klid = (s != null) ? s.TargetLayout : null;
+                EnsureLayoutInit(GetSettings());
+                klid = m_layoutKlid;
             }
             return string.IsNullOrEmpty(klid) ? IntPtr.Zero : ScanCodeTyper.LoadLayout(klid);
         }
