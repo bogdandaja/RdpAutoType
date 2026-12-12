@@ -823,8 +823,32 @@ namespace RdpAutoType
                 f.Font = SystemFonts.MessageBoxFont;
                 f.AutoScaleMode = AutoScaleMode.Font;
                 int u = f.Font.Height;
-                f.ClientSize = new Size(u * 24, u * 7);
+                f.ClientSize = new Size(u * 24, u * 9);
 
+                // Butoane intr-un panou ancorat JOS, ca sa nu poata fi taiate.
+                Panel bottom = new Panel();
+                bottom.Dock = DockStyle.Bottom;
+                bottom.Height = (int)(u * 2.8);
+                FlowLayoutPanel btns = new FlowLayoutPanel();
+                btns.Dock = DockStyle.Right;
+                btns.FlowDirection = FlowDirection.LeftToRight;
+                btns.AutoSize = true;
+                btns.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+                btns.WrapContents = false;
+                btns.Padding = new Padding(0, (int)(u * 0.5), u, (int)(u * 0.5));
+                Button ok = new Button();
+                ok.Text = "OK"; ok.DialogResult = DialogResult.OK;
+                ok.AutoSize = true; ok.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+                ok.MinimumSize = new Size(u * 5, (int)(u * 1.8));
+                Button cancel = new Button();
+                cancel.Text = "Cancel"; cancel.DialogResult = DialogResult.Cancel;
+                cancel.AutoSize = true; cancel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+                cancel.MinimumSize = new Size(u * 5, (int)(u * 1.8));
+                cancel.Margin = new Padding(u / 2, 0, 0, 0);
+                btns.Controls.Add(ok); btns.Controls.Add(cancel);
+                bottom.Controls.Add(btns);
+
+                // Continutul, deasupra.
                 TableLayoutPanel t = new TableLayoutPanel();
                 t.Dock = DockStyle.Fill;
                 t.ColumnCount = 1;
@@ -847,26 +871,13 @@ namespace RdpAutoType
                 show.Margin = new Padding(0, u / 3, 0, 0);
                 show.CheckedChanged += delegate { tb.UseSystemPasswordChar = !show.Checked; };
 
-                FlowLayoutPanel btns = new FlowLayoutPanel();
-                btns.FlowDirection = FlowDirection.LeftToRight;
-                btns.AutoSize = true;
-                btns.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-                btns.Anchor = AnchorStyles.Right;
-                btns.Margin = new Padding(0, u / 2, 0, 0);
-                Button ok = new Button();
-                ok.Text = "OK"; ok.DialogResult = DialogResult.OK;
-                ok.AutoSize = true; ok.MinimumSize = new Size(u * 5, (int)(u * 1.8));
-                Button cancel = new Button();
-                cancel.Text = "Cancel"; cancel.DialogResult = DialogResult.Cancel;
-                cancel.AutoSize = true; cancel.MinimumSize = new Size(u * 5, (int)(u * 1.8));
-                cancel.Margin = new Padding(u / 2, 0, 0, 0);
-                btns.Controls.Add(ok); btns.Controls.Add(cancel);
-
                 t.Controls.Add(lbl);
                 t.Controls.Add(tb);
                 t.Controls.Add(show);
-                t.Controls.Add(btns);
+
+                // Fill primul, apoi Bottom.
                 f.Controls.Add(t);
+                f.Controls.Add(bottom);
                 f.AcceptButton = ok; f.CancelButton = cancel;
 
                 if (f.ShowDialog() == DialogResult.OK)
