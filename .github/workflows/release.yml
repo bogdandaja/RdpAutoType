@@ -21,9 +21,11 @@ jobs:
 
       # PLGX se creeaza din sursa CURATA (inainte de build, ca sa nu prinda bin/obj).
       # KeePass.exe --plgx-create compileaza sursa pentru verificare si impacheteaza.
+      # Daca PLGX esueaza pe runner, nu blocam release-ul DLL-ului.
       - name: Create PLGX
         shell: pwsh
         timeout-minutes: 5
+        continue-on-error: true
         run: |
           $kp = "C:\Program Files\KeePass Password Safe 2\KeePass.exe"
           $src = Join-Path $env:GITHUB_WORKSPACE "RdpAutoType"
@@ -48,4 +50,5 @@ jobs:
           files: |
             RdpAutoType/bin/Release/RdpAutoType.dll
             RdpAutoType.plgx
+          fail_on_unmatched_files: false
           generate_release_notes: true
