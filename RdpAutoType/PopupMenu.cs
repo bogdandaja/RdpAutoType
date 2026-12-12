@@ -43,6 +43,11 @@ namespace RdpAutoType
         private readonly IPluginHost m_host;
         private readonly Func<Settings> m_getSettings;
 
+        // Punctul in care e ancorat meniul (sus pe ecran). Il reasertam cand
+        // lista se schimba, ca sa nu sara caseta de cautare.
+        private Point m_anchor;
+        private bool m_anchorSet;
+
         public PopupMenu(IPluginHost host, Func<Settings> getSettings)
         {
             m_host = host;
@@ -141,7 +146,15 @@ namespace RdpAutoType
                 catch { }
             };
 
-            menu.Show(Cursor.Position);
+            // Ancoram meniul SUS pe ecranul unde e cursorul: caseta de cautare
+            // sta fixa in top, iar lista creste/scade in jos. Astfel, cand
+            // rezultatele se restring pe masura ce tastezi, meniul nu mai sare.
+            Point cur = Cursor.Position;
+            Rectangle wa = Screen.FromPoint(cur).WorkingArea;
+            menu.MaximumSize = new Size(0, wa.Height - 4); // poate ocupa toata inaltimea
+            menu.Show(new Point(cur.X, wa.Top + 2));
+            try { m_anchor = menu.Location; m_anchorSet = true; }
+            catch { m_anchorSet = false; }
         }
 
         /// <summary>Construieste continutul normal al meniului (fara caseta de
@@ -255,7 +268,13 @@ namespace RdpAutoType
                     menu.Items.Add(cancel);
                 }
             }
-            finally { menu.ResumeLayout(); }
+            finally
+            {
+                menu.ResumeLayout();
+                // Tine meniul ancorat sus: cand lista se mareste/micsoreaza,
+                // WinForms l-ar repozitiona si caseta de cautare ar sari.
+                try { if (m_anchorSet) menu.Location = m_anchor; } catch { }
+            }
         }
 
         /// <summary>Primul element de actiune (dupa caseta + separator) care e
