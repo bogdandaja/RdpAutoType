@@ -146,13 +146,14 @@ namespace RdpAutoType
                 catch { }
             };
 
-            // Ancoram meniul SUS pe ecranul unde e cursorul: caseta de cautare
-            // sta fixa in top, iar lista creste/scade in jos. Astfel, cand
-            // rezultatele se restring pe masura ce tastezi, meniul nu mai sare.
+            // Deschidem meniul chiar la cursor si NU-i mai schimbam punctul de
+            // start. Lista se intinde in jos cat permite ecranul (cu scroll daca
+            // e nevoie), iar pozitia de pornire ramane fixa cand tastezi.
             Point cur = Cursor.Position;
             Rectangle wa = Screen.FromPoint(cur).WorkingArea;
-            menu.MaximumSize = new Size(0, wa.Height - 4); // poate ocupa toata inaltimea
-            menu.Show(new Point(cur.X, wa.Top + 2));
+            int maxDown = wa.Bottom - cur.Y - 4; // spatiul in jos, pana la marginea ecranului
+            if (maxDown > 0) menu.MaximumSize = new Size(0, maxDown);
+            menu.Show(cur);
             try { m_anchor = menu.Location; m_anchorSet = true; }
             catch { m_anchorSet = false; }
         }
