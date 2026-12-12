@@ -22,6 +22,15 @@ through RDP, and RDP‑inside‑RDP.
 This is an open‑source, clean‑room implementation: written from a behavioral
 specification, with no decompiled code.
 
+## Documentation
+
+- 📄 **[Cheat sheet](docs/CHEATSHEET.md)** — one‑page quick reference for the
+  plugin and for chaining KeePass databases (a visual `docs/cheatsheet.html`
+  version is included too).
+- 🆕 **[Changelog](CHANGELOG.md)** — recent additions: popup live search,
+  on‑the‑fly keyboard layout (AZERTY/QWERTZ), temporary password, and
+  field‑reference resolution.
+
 ## Screenshots
 
 Visual Login Script editor (Fields + the auto‑type sequence):
@@ -77,7 +86,10 @@ Cursor popup menu with per‑entry fields:
 
 ## Install
 
-1. Download `RdpAutoType.dll` from the [Releases](../../releases) page.
+1. Download the latest
+   **[RdpAutoType.dll](https://github.com/bogdandaja/RdpAutoType/releases/latest/download/RdpAutoType.dll)**
+   (or a `.plgx` from the [Releases](../../releases) page — install only one of
+   the two; if both are present, KeePass loads the DLL).
 2. Copy it into your KeePass `Plugins` folder, e.g.
    `C:\Program Files\KeePass Password Safe 2\Plugins\`.
 3. **Unblock** the file (Windows marks files from other machines):
