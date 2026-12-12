@@ -150,24 +150,33 @@ namespace RdpAutoType
                 }
             };
 
-            // Focus pe caseta imediat ce meniul s-a deschis.
+            // Focus pe caseta imediat ce meniul s-a deschis. ContextMenuStrip da
+            // focusul meniului (iar chip-ul de pe pozitia 0 il mai fura), deci
+            // fortam focusul pe textbox cu cateva reincercari scurte.
             menu.Opened += delegate
             {
-                try
-                {
-                    menu.BeginInvoke((MethodInvoker)delegate
-                    {
-                        try
-                        {
-                            search.Focus();
-                            search.TextBox.Focus();
-                            SendMessage(search.TextBox.Handle, EM_SETCUEBANNER,
-                                (IntPtr)1, "Search entries...");
-                        }
-                        catch { }
-                    });
-                }
+                try { SendMessage(search.TextBox.Handle, EM_SETCUEBANNER, (IntPtr)1, "Search entries..."); }
                 catch { }
+                Timer t = new Timer();
+                t.Interval = 15;
+                int[] tries = { 0 };
+                t.Tick += delegate
+                {
+                    tries[0]++;
+                    bool ok = false;
+                    try
+                    {
+                        search.Focus();
+                        if (search.TextBox != null)
+                        {
+                            search.TextBox.Focus();
+                            ok = search.TextBox.Focused;
+                        }
+                    }
+                    catch { }
+                    if (ok || tries[0] >= 6) { t.Stop(); t.Dispose(); }
+                };
+                t.Start();
             };
 
             // Deschidem meniul chiar la cursor si NU-i mai schimbam punctul de
