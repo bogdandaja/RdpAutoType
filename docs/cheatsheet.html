@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RdpAutoType Cheat Sheet</title>
+<meta name="claude:search" content="A visual one-page cheat sheet for the RdpAutoType KeePass plugin and for chaining KeePass databases. It shows the popup activators, search, keyboard-layout selector, temporary password and login-script features, plus how to make one master database open and unlock the others with cmd:// entries. A printable quick reference card for KeePass and RDP power users.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: header band + responsive card grid, two sections. Technical-reference look. */
+:root{
+  --bg:#eef1f6; --surface:#ffffff; --surface-2:#f4f6fa; --ink:#1b2130; --muted:#5a6678;
+  --line:#dfe4ec; --accent:#3a54d6; --accent-soft:#e6ebff; --good:#137a4b; --warn:#9a5b06;
+  --kbd:#fef3c7; --kbd-ink:#7c4a03; --kbd-line:#e9cf8a;
+  --code-bg:#f6f8fc; --code-ink:#213;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --sans:"IBM Plex Sans",system-ui,Segoe UI,Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#12141b; --surface:#1a1e28; --surface-2:#20242f; --ink:#e7eaf2; --muted:#9aa4b6;
+  --line:#2b313d; --accent:#8098ff; --accent-soft:#232a44; --good:#4ade80; --warn:#fbbf24;
+  --kbd:#2a2f3c; --kbd-ink:#f3d58a; --kbd-line:#3c4253;
+  --code-bg:#12151d; --code-ink:#dfe4ef;
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#12141b; --surface:#1a1e28; --surface-2:#20242f; --ink:#e7eaf2; --muted:#9aa4b6;
+  --line:#2b313d; --accent:#8098ff; --accent-soft:#232a44; --good:#4ade80; --warn:#fbbf24;
+  --kbd:#2a2f3c; --kbd-ink:#f3d58a; --kbd-line:#3c4253;
+  --code-bg:#12151d; --code-ink:#dfe4ef;
+}
+*{box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.5;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 16px 64px}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 16px;
+  border-bottom:2px solid var(--accent);padding-bottom:16px;margin-bottom:24px}
+.chev{font-family:var(--mono);font-weight:600;color:var(--accent);font-size:28px;letter-spacing:-2px}
+.head h1{font-size:clamp(26px,4vw,34px);margin:0;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.head p{margin:0;color:var(--muted);font-size:15px;flex:1 1 260px}
+.head .ver{font-family:var(--mono);font-size:12px;color:var(--muted);border:1px solid var(--line);
+  border-radius:999px;padding:3px 10px;white-space:nowrap}
+</style>
+<header class="head">
+  <span class="chev" aria-hidden="true">&raquo;&raquo;</span>
+  <h1>RdpAutoType Cheat Sheet</h1>
+  <p>KeePass auto-type through nested RDP, plus chaining databases from one master.</p>
+  <span class="ver">KeePass 2.x &middot; Windows</span>
+</header>
+
+<style>
+.sec-title{display:flex;align-items:center;gap:10px;margin:8px 0 14px;font-size:13px;
+  text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.sec-title::before{content:"";width:22px;height:2px;background:var(--accent);border-radius:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-bottom:30px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 16px 18px;
+  display:flex;flex-direction:column}
+.card h3{margin:0 0 10px;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card h3 .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
+.card.good h3 .dot{background:var(--good)} .card.warn h3 .dot{background:var(--warn)}
+.card ul{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:9px}
+.card li{display:flex;gap:9px;align-items:flex-start;font-size:14px;color:var(--ink)}
+.card li::before{content:"";margin-top:8px;width:5px;height:5px;border-radius:50%;
+  background:var(--muted);flex:none;opacity:.7}
+.card li b{font-weight:600}
+.card li .m{color:var(--muted)}
+kbd{font-family:var(--mono);font-size:12px;background:var(--kbd);color:var(--kbd-ink);
+  border:1px solid var(--kbd-line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;white-space:nowrap}
+code.inl{font-family:var(--mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:5px;padding:1px 5px;color:var(--ink);word-break:break-word}
+.snippet{position:relative;margin-top:10px}
+.snippet pre{margin:0;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--line);
+  border-radius:9px;padding:12px 12px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.55}
+.snippet .copy{position:absolute;top:7px;right:7px;font:600 11px/1 var(--sans);color:var(--muted);
+  background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 8px;cursor:pointer}
+.snippet .copy:hover{color:var(--ink);border-color:var(--accent)}
+.snippet .copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-family:var(--mono);font-size:11.5px;background:var(--accent-soft);color:var(--accent);
+  border-radius:6px;padding:3px 7px}
+.klid{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px}
+.klid td{border-top:1px solid var(--line);padding:5px 6px}
+.klid td:first-child{color:var(--muted)}
+.klid td:last-child{font-family:var(--mono);text-align:right;white-space:nowrap}
+.note{font-size:13px;color:var(--muted);margin-top:10px}
+.note b{color:var(--ink)}
+</style>
+
+<div class="sec-title">Using RdpAutoType</div>
+<div class="grid">
+
+  <div class="card">
+    <h3><span class="dot"></span>Open the popup</h3>
+    <ul>
+      <li><b>Keyboard:</b>&nbsp;<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd></li>
+      <li><b>Mouse:</b>&nbsp;middle-click <span class="m">(default; configurable to left/right + Ctrl/Shift/Alt, single or double)</span></li>
+      <li>Opens at the cursor; the start point stays fixed while you type and the list grows downward.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3><span class="dot"></span>Inside the popup</h3>
+    <ul>
+      <li><b>Layout chip</b> (top): pick the target session's keyboard layout. Sticky until changed.</li>
+      <li><b>Search:</b>&nbsp;type to filter by <b>title / username / URL</b>; folders whose name matches appear on top.</li>
+      <li><b>Temporary password:</b>&nbsp;ad-hoc password kept in memory only.</li>
+      <li><b>Recent</b> + <b>groups</b> (submenus) below.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3><span class="dot"></span>Entry actions</h3>
+    <ul>
+      <li><b>Login</b> &mdash; runs the entry's login script.</li>
+      <li class="m">Default: Ctrl+A, Username, Tab, Ctrl+A, Password, Enter.</li>
+      <li><b>Username / Password / URL / custom</b> &mdash; type one value only.</li>
+      <li>Field references like <code class="inl">{REF:P@I:&lt;UUID&gt;}</code> are resolved before typing.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3><span class="dot"></span>Keyboard layout (AZERTY / QWERTZ)</h3>
+    <ul>
+      <li>Switch on the fly from the popup's <b>Layout</b> chip. <b>EN</b> is the default.</li>
+      <li>Set a default in <span class="m">Tools &rarr; RdpAutoType &rarr; Settings &rarr; Typing</span>.</li>
+    </ul>
+    <div class="tags">
+      <span class="tag">en</span><span class="tag">uk</span><span class="tag">fr</span><span class="tag">be</span>
+      <span class="tag">chf</span><span class="tag">de</span><span class="tag">chd</span><span class="tag">it</span><span class="tag">es</span>
+    </div>
+    <p class="note"><b>Per-entry override:</b> add a string field <code class="inl">RdpAutoType-Layout</code> with a KLID:</p>
+    <table class="klid">
+      <tr><td>English (US) / (UK)</td><td>00000409 / 00000809</td></tr>
+      <tr><td>French FR / BE / CH</td><td>040C / 080C / 100C</td></tr>
+      <tr><td>German DE / CH</td><td>00000407 / 00000807</td></tr>
+      <tr><td>Italian / Spanish</td><td>00000410 / 0000040A</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3><span class="dot"></span>Temporary password</h3>
+    <ul>
+      <li><b>Set temporary password&hellip;</b> from the popup &mdash; held in memory, never written to disk.</li>
+      <li>Appears at the top with <b>Type</b> / <b>Clear</b>.</li>
+      <li>Stays until you replace or clear it, or KeePass closes.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3><span class="dot"></span>Edit Login Script</h3>
+    <ul>
+      <li>Right-click an entry &rarr; <b>Edit Login Script&hellip;</b>, or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.</li>
+      <li>Build the sequence visually: Field / Key / Delay elements, drag to reorder.</li>
+      <li>Stored as the entry's native KeePass auto-type sequence.</li>
+    </ul>
+  </div>
+
+  <div class="card good">
+    <h3><span class="dot"></span>Install &amp; update</h3>
+    <ul>
+      <li>Grab the latest DLL (link always points to the newest release):</li>
+    </ul>
+    <div class="snippet"><button class="copy" type="button">Copy</button><pre>https://github.com/bogdandaja/RdpAutoType/releases/latest/download/RdpAutoType.dll</pre></div>
+    <ul style="margin-top:10px">
+      <li>Drop it in the KeePass <code class="inl">Plugins</code> folder, <b>Unblock</b> it <span class="m">(Properties &rarr; Unblock)</span>, restart KeePass.</li>
+      <li><b>One format only:</b> DLL <i>or</i> PLGX. With both present, KeePass loads the DLL and ignores the PLGX.</li>
+    </ul>
+  </div>
+
+</div>
+
+<div class="sec-title">Chain KeePass databases (one master opens the rest)</div>
+<div class="grid">
+
+  <div class="card">
+    <h3><span class="dot"></span>One entry per child database</h3>
+    <ul>
+      <li>In the master database, make an entry whose <b>Password</b> is the child's master password.</li>
+      <li>Set the entry <b>URL</b> to:</li>
+    </ul>
+    <div class="snippet"><button class="copy" type="button">Copy</button><pre>cmd://"{APPDIR}\KeePass.exe" "C:\path\to\Child.kdbx" -pw-enc:"{PASSWORD_ENC}"</pre></div>
+    <ul style="margin-top:10px">
+      <li>Select the entry &rarr; <kbd>Ctrl</kbd>+<kbd>U</kbd> &rarr; the child opens, already unlocked.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3><span class="dot"></span>Switches</h3>
+    <ul>
+      <li><code class="inl">{APPDIR}</code> &mdash; the KeePass folder, resolved automatically.</li>
+      <li><code class="inl">-pw-enc:"{PASSWORD_ENC}"</code> &mdash; sends the password <b>encrypted</b>, not in clear text.</li>
+      <li><b>Key file:</b>&nbsp;add <code class="inl">-keyfile:"C:\path\key.keyx"</code>.</li>
+      <li><b>Windows account key:</b>&nbsp;add <code class="inl">-useraccount</code>.</li>
+      <li>Child opens as a <b>new tab</b> in the same instance.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3><span class="dot"></span>Keep the master primary</h3>
+    <ul>
+      <li>So reopening KeePass returns to the master, not a child:</li>
+      <li><b>1.</b> Tools &rarr; Options &rarr; Advanced &rarr; <b>uncheck</b> &ldquo;Remember and automatically open last used database on startup&rdquo;.</li>
+      <li><b>2.</b> Launch KeePass via a shortcut that opens the master explicitly:</li>
+    </ul>
+    <div class="snippet"><button class="copy" type="button">Copy</button><pre>"C:\Program Files\KeePass Password Safe 2\KeePass.exe" "C:\path\to\Master.kdbx"</pre></div>
+    <p class="note">Add <code class="inl">-minimize</code> to start minimized; put the shortcut in <code class="inl">shell:startup</code> to run at logon.</p>
+  </div>
+
+  <div class="card warn">
+    <h3><span class="dot"></span>Gotchas</h3>
+    <ul>
+      <li><b>OneDrive / cloud:</b>&nbsp;keep <code class="inl">.kdbx</code> files downloaded locally (not &ldquo;cloud-only&rdquo;), or opening stalls while they sync.</li>
+      <li><b>Master = the keys to everything</b> &mdash; whoever opens it opens every child. Strong key, short auto-lock.</li>
+      <li><b>Separate instance</b> (own window/plugins): uncheck &ldquo;Limit to single instance&rdquo; &mdash; but some plugins misbehave with two instances.</li>
+    </ul>
+  </div>
+
+</div>
+
+<style>
+.foot{border-top:1px solid var(--line);padding-top:14px;color:var(--muted);font-size:12.5px;
+  display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between}
+.foot a{text-decoration:none}
+@media print{body{background:#fff}.snippet .copy{display:none}.card{break-inside:avoid}}
+</style>
+<footer class="foot">
+  <span>RdpAutoType &mdash; open-source KeePass 2.x plugin for advanced auto-type through nested RDP.</span>
+  <a href="https://github.com/bogdandaja/RdpAutoType">github.com/bogdandaja/RdpAutoType</a>
+</footer>
+
+</div>
+
+<script>
+document.querySelectorAll(".snippet .copy").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    var pre=btn.parentElement.querySelector("pre");
+    var text=pre?pre.textContent:"";
+    try{
+      navigator.clipboard.writeText(text).then(function(){
+        var old=btn.textContent; btn.textContent="Copied";
+        setTimeout(function(){btn.textContent=old;},1200);
+      }).catch(function(){ btn.textContent="Copy failed"; });
+    }catch(e){ btn.textContent="Copy failed"; }
+  });
+});
+</script>
+</body>
+</html>
