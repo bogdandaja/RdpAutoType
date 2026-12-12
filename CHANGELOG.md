@@ -4,6 +4,21 @@ All notable changes to RdpAutoType are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.1.5] - 2026-12-12
+
+### Added
+- **Destination keyboard layout.** New setting (Preferences -> Typing ->
+  "Keyboard layout at destination") to pick the layout active in the target
+  session (AZERTY/QWERTZ/etc.). Keystrokes are then computed against that
+  layout (`VkKeyScanEx` / `MapVirtualKeyEx`), still sent as scan codes so they
+  survive RDP, so a password typed into a French or German session comes out
+  correctly. AltGr characters are handled. Can be overridden per entry with a
+  string field named `RdpAutoType-Layout` holding a KLID (e.g. `0000040C`).
+- **Temporary password.** A popup entry ("Set temporary password...") holds an
+  ad-hoc password in memory only (never written to the database, config or
+  disk). Once set it appears at the top of the popup with Type / Clear actions,
+  and stays until you replace or clear it, or until KeePass is closed.
+
 ## [0.1.4] - 2026-12-12
 
 ### Changed

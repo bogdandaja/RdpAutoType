@@ -21,6 +21,36 @@ namespace RdpAutoType
             "Run login script of associated entry"        // 3
         };
 
+        // Layout-uri tinta: nume afisat + KLID Windows (gol = layout local).
+        private static readonly string[] LayoutNames =
+        {
+            "Use local layout (default)",
+            "French (France) - AZERTY",
+            "French (Belgium) - AZERTY",
+            "French (Switzerland)",
+            "German (Germany) - QWERTZ",
+            "German (Switzerland)",
+            "English (United Kingdom)",
+            "English (United States)",
+            "Italian",
+            "Spanish",
+            "Portuguese (Portugal)"
+        };
+        private static readonly string[] LayoutKlids =
+        {
+            "",          // local
+            "0000040C",  // French (France)
+            "0000080C",  // French (Belgium)
+            "0000100C",  // French (Switzerland)
+            "00000407",  // German (Germany)
+            "00000807",  // German (Switzerland)
+            "00000809",  // English (UK)
+            "00000409",  // English (US)
+            "00000410",  // Italian
+            "0000040A",  // Spanish
+            "00000816"   // Portuguese (Portugal)
+        };
+
         private TreeView m_tree;
         private Panel m_pagePopup;
         private Panel m_pageTyping;
@@ -39,6 +69,7 @@ namespace RdpAutoType
         private NumericUpDown m_perChar;
         private NumericUpDown m_keyPress;
         private CheckBox m_autoSubmit;
+        private ComboBox m_cboLayout;
 
         // Shortcut page
         private CheckBox m_chkShortcut;
@@ -309,6 +340,21 @@ namespace RdpAutoType
             m_autoSubmit = Chk("Auto Submit (press Enter at the end)");
             AddFull(t, m_autoSubmit);
 
+            AddHeader(t, "Keyboard layout at destination");
+
+            object[] layoutItems = new object[LayoutNames.Length];
+            for (int i = 0; i < LayoutNames.Length; i++) layoutItems[i] = LayoutNames[i];
+            m_cboLayout = FillCombo(layoutItems);
+            AddRow(t, "Destination layout:", m_cboLayout);
+
+            Label lay = new Label();
+            lay.Text = "Pick the layout active in the target session (e.g. AZERTY/QWERTZ)\r\n" +
+                       "so passwords type correctly. Override per entry by adding a string\r\n" +
+                       "field named \"RdpAutoType-Layout\" with a KLID (e.g. 0000040C).";
+            lay.AutoSize = true;
+            lay.ForeColor = SystemColors.GrayText;
+            AddFull(t, lay);
+
             return t;
         }
 
@@ -387,6 +433,7 @@ namespace RdpAutoType
             m_perChar.Value = Settings.Clamp(m_settings.PerCharDelayMs, 0, 500);
             m_keyPress.Value = Settings.Clamp(m_settings.KeyPressDelayMs, 0, 100);
             m_autoSubmit.Checked = m_settings.SendFinalEnter;
+            m_cboLayout.SelectedIndex = LayoutIndex(m_settings.TargetLayout);
 
             m_chkShortcut.Checked = m_settings.EditShortcutEnabled;
             m_capShortcut.SetKeys((Keys)m_settings.EditShortcut);
@@ -426,9 +473,19 @@ namespace RdpAutoType
             m_settings.PerCharDelayMs = (int)m_perChar.Value;
             m_settings.KeyPressDelayMs = (int)m_keyPress.Value;
             m_settings.SendFinalEnter = m_autoSubmit.Checked;
+            int li = m_cboLayout.SelectedIndex;
+            m_settings.TargetLayout = (li >= 0 && li < LayoutKlids.Length) ? LayoutKlids[li] : "";
 
             m_settings.EditShortcutEnabled = m_chkShortcut.Checked;
             m_settings.EditShortcut = (int)m_capShortcut.Captured;
+        }
+
+        private static int LayoutIndex(string klid)
+        {
+            if (string.IsNullOrEmpty(klid)) return 0;
+            for (int i = 0; i < LayoutKlids.Length; i++)
+                if (string.Equals(LayoutKlids[i], klid, StringComparison.OrdinalIgnoreCase)) return i;
+            return 0;
         }
 
         /// <summary>Textbox care capteaza o combinatie de taste (inclusiv Enter/Tab).</summary>

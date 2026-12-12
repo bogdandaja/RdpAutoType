@@ -43,6 +43,10 @@ namespace RdpAutoType
         // Tema meniului popup: 0=Auto, 1=Light, 2=Dark.
         private const string KeyMenuTheme = "RdpAutoType.MenuTheme";
 
+        // Layout-ul tastaturii la destinatie (KLID, ex. "0000040C" = French).
+        // Gol = foloseste layout-ul local (comportament clasic).
+        private const string KeyTargetLayout = "RdpAutoType.TargetLayout";
+
         // ---------------- Typing ----------------
 
         /// <summary>Pauza intre caractere.</summary>
@@ -93,6 +97,11 @@ namespace RdpAutoType
         /// <summary>Tema meniului popup: 0=Auto, 1=Light, 2=Dark.</summary>
         public int MenuTheme = 0;
 
+        /// <summary>KLID-ul layout-ului destinatiei (ex. "0000040C"). Gol =
+        /// layout local. Poate fi suprascris per intrare prin campul custom
+        /// "RdpAutoType-Layout".</summary>
+        public string TargetLayout = "";
+
         // ---------------- Shortcut ----------------
 
         /// <summary>Scurtatura pentru Edit Login Script, activa in KeePass.</summary>
@@ -125,6 +134,7 @@ namespace RdpAutoType
             s.RecentCount = ParseInt(cfg.GetString(KeyRecentCount, null), s.RecentCount);
             s.ShowFullPath = ParseBool(cfg.GetString(KeyShowFullPath, null), s.ShowFullPath);
             s.MenuTheme = ParseInt(cfg.GetString(KeyMenuTheme, null), s.MenuTheme);
+            s.TargetLayout = cfg.GetString(KeyTargetLayout, s.TargetLayout) ?? "";
 
             s.EditShortcutEnabled = ParseBool(cfg.GetString(KeyEditShortcutEnabled, null), s.EditShortcutEnabled);
             s.EditShortcut = ParseInt(cfg.GetString(KeyEditShortcut, null), s.EditShortcut);
@@ -151,6 +161,7 @@ namespace RdpAutoType
             cfg.SetString(KeyRecentCount, Int(RecentCount));
             cfg.SetString(KeyShowFullPath, Bool(ShowFullPath));
             cfg.SetString(KeyMenuTheme, Int(MenuTheme));
+            cfg.SetString(KeyTargetLayout, TargetLayout ?? "");
 
             cfg.SetString(KeyEditShortcutEnabled, Bool(EditShortcutEnabled));
             cfg.SetString(KeyEditShortcut, Int(EditShortcut));

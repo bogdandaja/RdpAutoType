@@ -1,29 +1,39 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
 namespace RdpAutoType
 {
     /// <summary>
-    /// Motorul de injectare taste (componenta A), conform specificatiei de
-    /// comportament (clean-room):
+    /// Motorul de injectare taste (componenta A), clean-room:
     ///
     ///   keybd_event(vk, scanReal, extendedFlag, 0)
     ///
-    /// adica VK pastrat + scan code REAL din MapVirtualKey. Consola VMware
-    /// traduce scan code-ul din lParam in stream PS/2 pentru guest, deci are
-    /// nevoie de scan code real; dar pastreaza si VK-ul (nu e scan pur).
+    /// adica VK pastrat + scan code REAL din MapVirtualKey. Consolele remote /
+    /// RDP interpreteaza scan code-ul dupa layout-ul LOR, deci are nevoie de
+    /// scan code real (nu e scan pur, dar nici Unicode).
     ///
-    /// In plus, inainte si dupa secventa se cere ferestrei foreground sa-si
-    /// aduca layout-ul la cel dorit prin WM_INPUTLANGCHANGEREQUEST. Pentru
-    /// tinte "speciale" (VMware console) asta poate fi elementul care lipsea.
+    /// Layout destinatie: cand TargetHkl != Zero, calculam VK+shift si scan
+    /// code-ul pe layout-ul ALES (VkKeyScanEx / MapVirtualKeyEx pe acel HKL),
+    /// nu pe cel local. Astfel, o parola gandita pe QWERTY ajunge corect intr-o
+    /// sesiune AZERTY/QWERTZ (trimitem tasta fizica potrivita acelui layout).
     /// </summary>
     internal static class ScanCodeTyper
     {
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern short VkKeyScan(char ch);
 
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern short VkKeyScanEx(char ch, IntPtr dwhkl);
+
         [DllImport("user32.dll")]
         private static extern uint MapVirtualKey(uint uCode, uint uMapType);
+
+        [DllImport("user32.dll")]
+        private static extern uint MapVirtualKeyEx(uint uCode, uint uMapType, IntPtr dwhkl);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr LoadKeyboardLayout(string pwszKLID, uint Flags);
 
         [DllImport("user32.dll")]
         private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
@@ -66,25 +76,63 @@ namespace RdpAutoType
         /// taste. Setat din Settings inainte de tastare. 0 = fara pauza.</summary>
         public static int KeyPressDelayMs = 0;
 
+        /// <summary>Layout-ul destinatiei. Zero = foloseste layout-ul local
+        /// (comportament clasic). Setat inainte de tastare din PopupMenu.</summary>
+        public static IntPtr TargetHkl = IntPtr.Zero;
+
+        // Cache de layout-uri incarcate (KLID -> HKL), ca sa nu reincarcam.
+        private static readonly Dictionary<string, IntPtr> s_layoutCache =
+            new Dictionary<string, IntPtr>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Incarca (si cache-uieste) un layout dupa KLID (ex. "0000040C"
+        /// = French France). Nu-l activeaza pe firul curent. Zero daca esueaza.</summary>
+        public static IntPtr LoadLayout(string klid)
+        {
+            if (string.IsNullOrEmpty(klid)) return IntPtr.Zero;
+            klid = klid.Trim();
+            IntPtr hkl;
+            if (s_layoutCache.TryGetValue(klid, out hkl)) return hkl;
+            try { hkl = LoadKeyboardLayout(klid, 0); } // flags 0 = incarca fara activare
+            catch { hkl = IntPtr.Zero; }
+            s_layoutCache[klid] = hkl;
+            return hkl;
+        }
+
+        // VK+shiftState pentru un caracter, pe layout-ul tinta daca e setat.
+        private static short VksFor(char ch)
+        {
+            return (TargetHkl != IntPtr.Zero) ? VkKeyScanEx(ch, TargetHkl) : VkKeyScan(ch);
+        }
+
+        // Scan code-ul (tasta fizica) pentru un VK, pe layout-ul tinta daca e setat.
+        private static uint ScanForVk(byte vk)
+        {
+            return (TargetHkl != IntPtr.Zero)
+                ? MapVirtualKeyEx(vk, MAPVK_VK_TO_VSC, TargetHkl)
+                : MapVirtualKey(vk, MAPVK_VK_TO_VSC);
+        }
+
         public static void Type(string text, int perKeyDelayMs)
         {
             if (string.IsNullOrEmpty(text)) return;
 
             IntPtr target = GetForegroundWindow();
 
-            // Salveaza layout-ul firului tinta si cere-i layout-ul curent al
-            // nostru, ca scan codes sa fie interpretate la fel pe tinta.
+            // Cere ferestrei foreground sa-si aduca layout-ul la cel efectiv
+            // (tinta daca e setat, altfel al nostru), ca scan codes sa fie
+            // interpretate la fel. Pentru sesiuni remote mesajul e ignorat, dar
+            // acolo presupunem ca layout-ul activ e deja cel tinta ales de user.
             IntPtr originalHkl = IntPtr.Zero;
-            IntPtr ourHkl = IntPtr.Zero;
-            uint targetThread = 0;
+            IntPtr effectiveHkl = (TargetHkl != IntPtr.Zero) ? TargetHkl : IntPtr.Zero;
             if (target != IntPtr.Zero)
             {
                 uint pid;
-                targetThread = GetWindowThreadProcessId(target, out pid);
+                uint targetThread = GetWindowThreadProcessId(target, out pid);
                 originalHkl = GetKeyboardLayout(targetThread);
-                ourHkl = GetKeyboardLayout(0); // layout-ul firului curent
-                if (ourHkl != IntPtr.Zero)
-                    PostMessage(target, WM_INPUTLANGCHANGEREQUEST, IntPtr.Zero, ourHkl);
+                if (effectiveHkl == IntPtr.Zero)
+                    effectiveHkl = GetKeyboardLayout(0); // layout-ul firului curent
+                if (effectiveHkl != IntPtr.Zero)
+                    PostMessage(target, WM_INPUTLANGCHANGEREQUEST, IntPtr.Zero, effectiveHkl);
             }
 
             bool capsWasOn = (GetKeyState(VK_CAPITAL) & 1) != 0;
@@ -95,7 +143,7 @@ namespace RdpAutoType
             {
                 foreach (char ch in text)
                 {
-                    short vks = VkKeyScan(ch);
+                    short vks = VksFor(ch);
                     if (vks == -1)
                         continue;
 
@@ -132,10 +180,11 @@ namespace RdpAutoType
             }
         }
 
-        // keybd_event(vk, scanReal, extended, 0) - VK pastrat + scan real.
+        // keybd_event(vk, scanReal, extended, 0) - VK pastrat + scan real
+        // (pe layout-ul tinta cand e setat).
         private static void KeyDown(byte vk)
         {
-            uint scan = MapVirtualKey(vk, MAPVK_VK_TO_VSC);
+            uint scan = ScanForVk(vk);
             uint flags = (scan == 0) ? KEYEVENTF_EXTENDEDKEY : 0;
             keybd_event(vk, (byte)scan, flags, UIntPtr.Zero);
             if (KeyPressDelayMs > 0)
@@ -144,7 +193,7 @@ namespace RdpAutoType
 
         private static void KeyUp(byte vk)
         {
-            uint scan = MapVirtualKey(vk, MAPVK_VK_TO_VSC);
+            uint scan = ScanForVk(vk);
             uint flags = KEYEVENTF_KEYUP | ((scan == 0) ? KEYEVENTF_EXTENDEDKEY : 0);
             keybd_event(vk, (byte)scan, flags, UIntPtr.Zero);
         }
@@ -188,10 +237,10 @@ namespace RdpAutoType
         }
 
         /// <summary>VK-ul pentru un caracter (pentru combo-uri gen Ctrl+A),
-        /// cu layout-ul curent. Fara starea de shift.</summary>
+        /// pe layout-ul tinta daca e setat. Fara starea de shift.</summary>
         public static byte VkForChar(char c)
         {
-            short vks = VkKeyScan(c);
+            short vks = VksFor(c);
             if (vks == -1) return 0;
             return (byte)(vks & 0xFF);
         }

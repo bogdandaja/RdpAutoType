@@ -48,6 +48,9 @@ namespace RdpAutoType
         private Point m_anchor;
         private bool m_anchorSet;
 
+        // Parola temporara: doar in memorie, niciodata pe disc. null = neseta.
+        private ProtectedString m_tempPw;
+
         public PopupMenu(IPluginHost host, Func<Settings> getSettings)
         {
             m_host = host;
@@ -164,6 +167,26 @@ namespace RdpAutoType
             List<PwEntry> all, Settings st, IntPtr target, bool withDelay)
         {
             List<ToolStripItem> items = new List<ToolStripItem>();
+
+            // Parola temporara (in memorie): item sus + Set/Replace.
+            if (m_tempPw != null)
+            {
+                ToolStripMenuItem tmp = new ToolStripMenuItem("Temporary password");
+                try { tmp.Image = LoginScriptForm.MakeIconBitmap(16); } catch { }
+                ToolStripMenuItem tType = new ToolStripMenuItem("Type password");
+                tType.Click += delegate { TypeTemp(target, withDelay); };
+                tmp.DropDownItems.Add(tType);
+                ToolStripMenuItem tClear = new ToolStripMenuItem("Clear");
+                tClear.Click += delegate { m_tempPw = null; };
+                tmp.DropDownItems.Add(tClear);
+                Style(tmp.DropDown);
+                items.Add(tmp);
+            }
+            ToolStripMenuItem setTmp = new ToolStripMenuItem(
+                (m_tempPw == null) ? "Set temporary password..." : "Replace temporary password...");
+            setTmp.Click += delegate { PromptSetTempPassword(); };
+            items.Add(setTmp);
+            items.Add(new ToolStripSeparator());
 
             if (st.ShowRecent)
             {
@@ -746,7 +769,112 @@ namespace RdpAutoType
 
             PwDatabase db = (m_host != null) ? m_host.Database : null;
             List<SeqElement> elems = BuildSequence(pe, s);
-            RunTyping(target, withDelay, s, delegate { RunElements(pe, elems, s, db); });
+            IntPtr hkl = LayoutFor(pe);
+            RunTyping(target, withDelay, s, delegate
+            {
+                ScanCodeTyper.TargetHkl = hkl;
+                RunElements(pe, elems, s, db);
+            });
+        }
+
+        /// <summary>HKL-ul layout-ului pentru o intrare: override per intrare
+        /// (campul custom "RdpAutoType-Layout"), altfel setarea globala. Zero =
+        /// layout local.</summary>
+        private IntPtr LayoutFor(PwEntry pe)
+        {
+            string klid = null;
+            if (pe != null)
+            {
+                string o = pe.Strings.ReadSafe("RdpAutoType-Layout");
+                if (!string.IsNullOrEmpty(o)) klid = o.Trim();
+            }
+            if (string.IsNullOrEmpty(klid))
+            {
+                Settings s = GetSettings();
+                klid = (s != null) ? s.TargetLayout : null;
+            }
+            return string.IsNullOrEmpty(klid) ? IntPtr.Zero : ScanCodeTyper.LoadLayout(klid);
+        }
+
+        /// <summary>Tasteaza parola temporara (daca e setata), cu layout-ul global.</summary>
+        private void TypeTemp(IntPtr target, bool withDelay)
+        {
+            if (m_tempPw == null) return;
+            string val = m_tempPw.ReadString();
+            if (string.IsNullOrEmpty(val)) return;
+            Settings s = GetSettings();
+            IntPtr hkl = LayoutFor(null);
+            RunTyping(target, withDelay, s, delegate
+            {
+                ScanCodeTyper.TargetHkl = hkl;
+                ScanCodeTyper.Type(val, s.PerCharDelayMs);
+            });
+        }
+
+        /// <summary>Dialog mic pentru a seta/inlocui parola temporara.</summary>
+        private void PromptSetTempPassword()
+        {
+            using (Form f = new Form())
+            {
+                f.Text = "Temporary password";
+                f.FormBorderStyle = FormBorderStyle.FixedDialog;
+                f.StartPosition = FormStartPosition.CenterScreen;
+                f.MaximizeBox = false; f.MinimizeBox = false; f.ShowInTaskbar = false;
+                f.Font = SystemFonts.MessageBoxFont;
+                f.AutoScaleMode = AutoScaleMode.Font;
+                int u = f.Font.Height;
+                f.ClientSize = new Size(u * 24, u * 7);
+
+                TableLayoutPanel t = new TableLayoutPanel();
+                t.Dock = DockStyle.Fill;
+                t.ColumnCount = 1;
+                t.Padding = new Padding(u, u, u, u);
+
+                Label lbl = new Label();
+                lbl.Text = "Enter a temporary password (kept in memory only):";
+                lbl.AutoSize = true;
+                lbl.Margin = new Padding(0, 0, 0, u / 2);
+
+                TextBox tb = new TextBox();
+                tb.UseSystemPasswordChar = true;
+                tb.Width = u * 20;
+                tb.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+                if (m_tempPw != null) tb.Text = m_tempPw.ReadString();
+
+                CheckBox show = new CheckBox();
+                show.Text = "Show password";
+                show.AutoSize = true;
+                show.Margin = new Padding(0, u / 3, 0, 0);
+                show.CheckedChanged += delegate { tb.UseSystemPasswordChar = !show.Checked; };
+
+                FlowLayoutPanel btns = new FlowLayoutPanel();
+                btns.FlowDirection = FlowDirection.LeftToRight;
+                btns.AutoSize = true;
+                btns.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+                btns.Anchor = AnchorStyles.Right;
+                btns.Margin = new Padding(0, u / 2, 0, 0);
+                Button ok = new Button();
+                ok.Text = "OK"; ok.DialogResult = DialogResult.OK;
+                ok.AutoSize = true; ok.MinimumSize = new Size(u * 5, (int)(u * 1.8));
+                Button cancel = new Button();
+                cancel.Text = "Cancel"; cancel.DialogResult = DialogResult.Cancel;
+                cancel.AutoSize = true; cancel.MinimumSize = new Size(u * 5, (int)(u * 1.8));
+                cancel.Margin = new Padding(u / 2, 0, 0, 0);
+                btns.Controls.Add(ok); btns.Controls.Add(cancel);
+
+                t.Controls.Add(lbl);
+                t.Controls.Add(tb);
+                t.Controls.Add(show);
+                t.Controls.Add(btns);
+                f.Controls.Add(t);
+                f.AcceptButton = ok; f.CancelButton = cancel;
+
+                if (f.ShowDialog() == DialogResult.OK)
+                {
+                    string v = tb.Text;
+                    m_tempPw = string.IsNullOrEmpty(v) ? null : new ProtectedString(true, v);
+                }
+            }
         }
 
         /// <summary>Secventa de rulat: cea salvata pe intrare (Login Script),
@@ -844,9 +972,11 @@ namespace RdpAutoType
             string val = Deref(pe.Strings.ReadSafe(field), pe, db);
             Settings s = GetSettings();
             Touch(pe);
+            IntPtr hkl = LayoutFor(pe);
 
             RunTyping(target, withDelay, s, delegate
             {
+                ScanCodeTyper.TargetHkl = hkl;
                 if (!string.IsNullOrEmpty(val))
                     ScanCodeTyper.Type(val, s.PerCharDelayMs);
             });
