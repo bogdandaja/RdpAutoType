@@ -31,6 +31,8 @@ specification, with no decompiled code.
   on‑the‑fly keyboard layout (AZERTY/QWERTZ), temporary password, and
   field‑reference resolution.
 
+[![RdpAutoType cheat sheet](docs/images/cheatsheet.png)](docs/CHEATSHEET.md)
+
 ## Screenshots
 
 Visual Login Script editor (Fields + the auto‑type sequence):

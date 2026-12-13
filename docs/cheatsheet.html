@@ -70,9 +70,9 @@ a{color:var(--accent)}
 .card h3 .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
 .card.good h3 .dot{background:var(--good)} .card.warn h3 .dot{background:var(--warn)}
 .card ul{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:9px}
-.card li{display:flex;gap:9px;align-items:flex-start;font-size:14px;color:var(--ink)}
-.card li::before{content:"";margin-top:8px;width:5px;height:5px;border-radius:50%;
-  background:var(--muted);flex:none;opacity:.7}
+.card li{position:relative;padding-left:16px;font-size:14px;color:var(--ink)}
+.card li::before{content:"";position:absolute;left:2px;top:9px;width:5px;height:5px;border-radius:50%;
+  background:var(--muted);opacity:.7}
 .card li b{font-weight:600}
 .card li .m{color:var(--muted)}
 kbd{font-family:var(--mono);font-size:12px;background:var(--kbd);color:var(--kbd-ink);
@@ -81,7 +81,8 @@ code.inl{font-family:var(--mono);font-size:12.5px;background:var(--surface-2);bo
   border-radius:5px;padding:1px 5px;color:var(--ink);word-break:break-word}
 .snippet{position:relative;margin-top:10px}
 .snippet pre{margin:0;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--line);
-  border-radius:9px;padding:12px 12px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.55}
+  border-radius:9px;padding:12px 58px 12px 12px;white-space:pre-wrap;word-break:break-word;
+  font-family:var(--mono);font-size:12.5px;line-height:1.55}
 .snippet .copy{position:absolute;top:7px;right:7px;font:600 11px/1 var(--sans);color:var(--muted);
   background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 8px;cursor:pointer}
 .snippet .copy:hover{color:var(--ink);border-color:var(--accent)}
